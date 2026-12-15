@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const alerts = [
   {
@@ -67,6 +67,7 @@ function isValidIPv4(ip: string) {
 export default function Home() {
   const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<string[]>([]);
   const [assets, setAssets] = useState(initialAssets);
+  const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
 
   const [assetName, setAssetName] = useState("");
@@ -77,6 +78,38 @@ export default function Home() {
   const [searchTerm, setSearchTerm] = useState("");
   const [severityFilter, setSeverityFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  // Load saved assets when the dashboard opens
+useEffect(() => {
+  try {
+    const savedAssets = localStorage.getItem("sentinelite-assets");
+
+    if (savedAssets) {
+      const parsedAssets = JSON.parse(savedAssets);
+
+      if (Array.isArray(parsedAssets)) {
+        setAssets(parsedAssets);
+      }
+    }
+  } catch (error) {
+    console.error("Could not load saved assets:", error);
+  } finally {
+    setAssetsLoaded(true);
+  }
+}, []);
+
+// Save assets whenever they change
+useEffect(() => {
+  if (!assetsLoaded) return;
+
+  try {
+    localStorage.setItem(
+      "sentinelite-assets",
+      JSON.stringify(assets)
+    );
+  } catch (error) {
+    console.error("Could not save assets:", error);
+  }
+}, [assets, assetsLoaded]);
 
   const openAlerts = alerts.length - acknowledgedAlerts.length;
 
